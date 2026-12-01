@@ -89,11 +89,6 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);margin-top:22px}
       <label class="f">İlçe<select id="ilce" required><option value="">İlçe seçin…</option></select></label>
       <label class="f">Ad Soyad<input id="ad" autocomplete="name" placeholder="İlçe STK ve Halkla İlişkiler Başkanı" required></label>
     </div>
-    <div class="row" style="margin-top:12px">
-      <label class="f">Rapor haftası <span class="h">Pazartesi – Pazar</span><select id="hafta" required></select></label>
-      <label class="f">Toplantı tarihi <span class="h">Birim toplantısı yapıldıysa</span><input id="tarih" type="date"></label>
-    </div>
-    <div class="hint">Ay: <span class="badge" id="ay">—</span></div>
   </div></section>
 
   <section class="card"><h2>Haftalık birim toplantısı</h2><div class="body">
@@ -155,14 +150,6 @@ const store={get(k){try{return localStorage.getItem("stk_"+k)}catch(e){return nu
 
 
 $("#ilce").insertAdjacentHTML("beforeend",AYAR.ilceler.map(i=>`<option>${esc(i)}</option>`).join(""));
-(function(){
-  const today=new Date(),cur=monday(today),opts=[];
-  for(let i=0;i<8;i++){const d=new Date(cur);d.setDate(cur.getDate()-7*i);opts.push(ymd(d))}
-  // Pazartesi-Salı günleri genellikle geçen haftanın raporu girilir
-  const def=today.getDay()===1||today.getDay()===2?opts[1]:opts[0];
-  $("#hafta").innerHTML=opts.map((k,i)=>`<option value="${k}">${wlabel(k)}${i===0?" (bu hafta)":i===1?" (geçen hafta)":""}</option>`).join("");
-  $("#hafta").value=def;
-})();
 let idx=0;const INPUTS=[];
 $("#gruplar").innerHTML=AYAR.gruplar.map((g,gi)=>{
   const [c,s]=RENK[g.id]||["var(--red)","var(--redsoft)"];
@@ -173,10 +160,6 @@ $("#gruplar").innerHTML=AYAR.gruplar.map((g,gi)=>{
     </div></div>`}).join("")}</details>`}).join("");
 document.querySelectorAll("#gruplar input").forEach(el=>INPUTS[+el.dataset.i]=el);
 
-function syncHafta(){const k=$("#hafta").value;$("#ay").textContent=ayOf(k);
-  const t=$("#tarih");const a=kdate(k),b=new Date(a);b.setDate(a.getDate()+6);t.min=ymd(a);t.max=ymd(b);
-  if(t.value&&(t.value<t.min||t.value>t.max))t.value=""}
-$("#hafta").onchange=syncHafta;syncHafta();
 
 
 const sI=store.get("ilce"),sA=store.get("ad"),sU=store.get("uye");
@@ -184,7 +167,7 @@ if(sI&&AYAR.ilceler.includes(sI))$("#ilce").value=sI; if(sA)$("#ad").value=sA; i
 
 
 function val(el){const v=String(el.value||"").trim();if(v==="")return 0;const n=Number(v);return Number.isInteger(n)&&n>=0?n:NaN}
-function collect(){return{ilce:$("#ilce").value,ad:$("#ad").value.trim(),hafta:$("#hafta").value,tarih:$("#tarih").value,
+function collect(){return{ilce:$("#ilce").value,ad:$("#ad").value.trim(),hafta:ymd(monday(new Date())),tarih:ymd(new Date()),
   uye:val($("#uye")),katilim:val($("#katilim")),d:INPUTS.map(val),not:$("#not").value.trim()}}
 function totals(d){const t=[0,0,0];d.forEach((v,i)=>{if(v>0)t[i%3]+=v});return t}
 function refresh(){
@@ -239,7 +222,7 @@ document.addEventListener("input",()=>{if(warned){warned=false;$("#gonder").text
 $("#evetYaz").onclick=()=>send(true);
 $("#vazgec").onclick=()=>{$("#btnsVar").hidden=true;$("#btnsMain").hidden=false;show([])};
 $("#yeni").onclick=()=>{
-  INPUTS.forEach(el=>el.value="");["#katilim","#tarih","#not"].forEach(s=>$(s).value="");
+  INPUTS.forEach(el=>el.value="");["#katilim","#not"].forEach(s=>$(s).value="");
   $("#btnsVar").hidden=true;$("#btnsMain").hidden=false;show([]);refresh();
   $("#bitti").hidden=true;$("#frm").hidden=false;scrollTo(0,0)};
 </script>
