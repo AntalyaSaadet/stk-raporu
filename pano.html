@@ -230,7 +230,7 @@ const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${Str
 const ym=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
 const kdate=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d||1)};
 function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
-const moOf=w=>{const t=kdate(w);t.setDate(t.getDate()+3);return ym(t)};   
+const moOf=w=>w.slice(0,7);   
 function wlabel(k,short){const a=kdate(k),b=new Date(a);b.setDate(a.getDate()+6);
   if(short)return `${a.getDate()} ${AYLAR[a.getMonth()].slice(0,3)}`;
   return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${AYLAR[a.getMonth()]}`:`${a.getDate()} ${AYLAR[a.getMonth()]} – ${b.getDate()} ${AYLAR[b.getMonth()]}`}
@@ -249,7 +249,8 @@ function build(list){
   RECORDS=[...by.values()];
   const cw=curWeek();const ws=RECORDS.map(r=>r.wk).sort();WEEKS=[];
   if(ws.length){const d=kdate(ws[0]);const end=ws.at(-1)>cw?ws.at(-1):cw;while(ymd(d)<=end){WEEKS.push(ymd(d));d.setDate(d.getDate()+7)}}
-  MONTHS=[...new Set(WEEKS.map(moOf))].sort();
+  if(!WEEKS.length)WEEKS=[cw];
+  MONTHS=[...new Set([...WEEKS.map(moOf),ym(new Date())])].sort();
 }
 const tot=(recs,m)=>recs.reduce((a,r)=>{for(let i=0;i<ITEMS.length;i++)a+=r.d[i*3+m];return a},0);
 const gtot=(recs,gi,m)=>recs.reduce((a,r)=>{for(const it of ITEMS)if(it.gi===gi)a+=r.d[it.i*3+m];return a},0);
@@ -262,7 +263,7 @@ const curWeek=()=>ymd(monday(new Date()));
 function defaultPer(){const cur=curWeek();const past=WEEKS.filter(w=>w<=cur);let w=past.at(-1)||WEEKS.at(-1);
   const cnt=x=>RECORDS.filter(r=>r.wk===x).length;
   if(past.length>1&&cnt(w)<Math.max(1,cnt(past.at(-2))*0.5))w=past.at(-2);return w?"w:"+w:"all"}
-function perParts(p=state.per){const [t,k]=p.split(":");return {t,k}}
+function perParts(p=state.per){if(p==="buay")return {t:"m",k:curWeek().slice(0,7)};const [t,k]=p.split(":");return {t,k}}
 function inPer(r,p=state.per){const {t,k}=perParts(p);if(t==="all")return true;if(t==="w")return r.wk===k;return r.mo===k}
 function perWeeks(p=state.per){const {t,k}=perParts(p);const cur=curWeek();if(t==="w")return [k];
   const ws=WEEKS.filter(w=>w<=cur);return t==="all"?ws:ws.filter(w=>moOf(w)===k)}
@@ -277,8 +278,8 @@ const cur=()=>RECORDS.filter(r=>inPer(r)&&distOK(r));
 function render(){renderFilters();renderLede();renderKPIs();renderGroups();renderCharts();renderTable();renderChecks()}
 
 function renderFilters(){
-  const fp=$("#fPer");const cw=curWeek();let h=`<option value="all">Tüm dönem</option>`;
-  for(const m of [...MONTHS].reverse()){const ws=WEEKS.filter(w=>moOf(w)===m&&w<=cw).reverse();if(!ws.length)continue;
+  const fp=$("#fPer");const cw=curWeek();let h=`<option value="buay">Bu ay</option><option value="all">Tüm dönem</option>`;
+  for(const m of [...MONTHS].reverse()){const ws=WEEKS.filter(w=>moOf(w)===m&&w<=cw).reverse();
     h+=`<optgroup label="${mlabel(m)}"><option value="m:${m}">${mlabel(m)} · tüm ay</option>`+ws.map(w=>`<option value="w:${w}">${wlabel(w)}${w===cw?" (bu hafta)":""}</option>`).join("")+`</optgroup>`}
   fp.innerHTML=h;fp.value=state.per;
   const fd=$("#fDist");fd.innerHTML=`<option value="all">Tüm ilçeler (${N_ILCE})</option>`+ILCELER.map(i=>`<option>${esc(i)}</option>`).join("");fd.value=state.dist;
@@ -427,7 +428,7 @@ async function load(){
     else if(API){const r=await fetch(API+"?api=veri&_="+Date.now(),{cache:"no-store"});const d=await r.json();build(d.kayitlar);setSource("live",new Date(d.at))}
   }catch(e){$("#srcChip").className="chip demo";$("#srcTxt").textContent="Bağlantı hatası · tekrar deneyin"}
   first=false;btn.disabled=false;
-  const valid=p=>p&&(p==="all"||(p.startsWith("w:")&&WEEKS.includes(p.slice(2)))||(p.startsWith("m:")&&MONTHS.includes(p.slice(2))));
+  const valid=p=>p&&(p==="all"||p==="buay"||(p.startsWith("w:")&&WEEKS.includes(p.slice(2)))||(p.startsWith("m:")&&MONTHS.includes(p.slice(2))));
   if(!valid(state.per))state.per=defaultPer();
   render();
 }
