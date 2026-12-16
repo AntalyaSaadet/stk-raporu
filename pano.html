@@ -85,6 +85,12 @@ h2::before{content:"";width:5px;height:19px;border-radius:3px;background:var(--r
 .missing{margin-top:12px;font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pill{border:1px solid #f1c9cb;background:#fff;color:var(--red-d);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer}
 .pill:hover{background:var(--redsoft)}
+.pill.ok{border-color:#bfe3cf;color:var(--good)}
+.pill.ok:hover{background:var(--goodsoft)}
+.missing{flex-direction:column;align-items:stretch;gap:0}
+.mrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0}
+.mrow+.mrow{border-top:1px solid var(--line2)}
+.mrow .yok{color:var(--muted)}
 
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
 .seg button{border:0;background:none;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink2)}
@@ -308,8 +314,10 @@ function renderKPIs(){
   k.push(`<div class="card kpi"><div class="k">Birim toplantısı katılımı</div><div class="v">${U?"%"+rate:"—"}${U&&prate!=null?delta(rate,prate,plab,true):""}</div><div class="bar"><i style="width:${rate}%"></i></div><div class="n">${U?`${fmt(K)} / ${fmt(U)} birim üyesi`:"Birim üye sayısı girilmemiş"}</div></div>`);
   $("#kpis").innerHTML=k.join("");
   const m=$("#missing");if(state.dist!=="all"||!RECORDS.length){m.innerHTML="";return}
-  const have=new Set(recs.map(r=>r.ilce));const miss=ILCELER.filter(i=>!have.has(i));
-  m.innerHTML=miss.length?`<b>${nw===1?"Rapor girmeyen":"Bu dönemde hiç rapor girmeyen"} ${miss.length} ilçe:</b> ${miss.map(i=>`<button class="pill" data-i="${esc(i)}">${esc(i)}</button>`).join("")}`:`<b style="color:var(--good)">Tüm ilçeler rapor girdi.</b>`;
+  const have=new Set(recs.map(r=>r.ilce));const miss=ILCELER.filter(i=>!have.has(i));const giren=ILCELER.filter(i=>have.has(i));
+  const pills=(list,cls)=>list.map(i=>`<button class="pill ${cls}" data-i="${esc(i)}">${esc(i)}</button>`).join("");
+  m.innerHTML=`<div class="mrow"><b>${nw===1?"Rapor giren":"Bu dönemde rapor giren"} ${giren.length} ilçe:</b> ${giren.length?pills(giren,"ok"):'<span class="yok">Henüz rapor giren ilçe yok.</span>'}</div>`+
+    `<div class="mrow"><b>${nw===1?"Rapor girmeyen":"Bu dönemde hiç rapor girmeyen"} ${miss.length} ilçe:</b> ${miss.length?pills(miss,""):'<span class="yok">Yok, tüm ilçeler rapor girdi.</span>'}</div>`;
   m.onclick=e=>{const b=e.target.closest("[data-i]");if(b){state.dist=b.dataset.i;sync()}};
 }
 function renderGroups(){
