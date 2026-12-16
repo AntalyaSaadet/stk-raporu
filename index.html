@@ -89,6 +89,9 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);margin-top:22px}
       <label class="f">İlçe<select id="ilce" required><option value="">İlçe seçin…</option></select></label>
       <label class="f">Ad Soyad<input id="ad" autocomplete="name" placeholder="İlçe STK ve Halkla İlişkiler Başkanı" required></label>
     </div>
+    <div class="row" style="margin-top:12px">
+      <label class="f">Rapor haftası<select id="hafta" required></select></label>
+    </div>
   </div></section>
 
   <section class="card"><h2>Haftalık birim toplantısı</h2><div class="body">
@@ -147,6 +150,8 @@ function wlabel(k){const a=kdate(k),b=new Date(a);b.setDate(a.getDate()+6);
   return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${AYLAR[a.getMonth()]} ${a.getFullYear()}`:`${a.getDate()} ${AYLAR[a.getMonth()]} – ${b.getDate()} ${AYLAR[b.getMonth()]} ${b.getFullYear()}`}
 function ayOf(k){const t=kdate(k);t.setDate(t.getDate()+3);return AYLAR[t.getMonth()]+" "+t.getFullYear()}
 const store={get(k){try{return localStorage.getItem("stk_"+k)}catch(e){return null}},set(k,v){try{localStorage.setItem("stk_"+k,v)}catch(e){}}};
+(function(){const cur=monday(new Date());let s="",ay="";for(let i=0;i<8;i++){const d=new Date(cur);d.setDate(cur.getDate()-7*i);const k=ymd(d),a=AYLAR[d.getMonth()]+" "+d.getFullYear();if(a!==ay){s+=(ay?"</optgroup>":"")+`<optgroup label="${a}">`;ay=a}s+=`<option value="${k}">${wlabel(k).replace(/ \d{4}$/,"")}${i===0?" (bu hafta)":""}</option>`}$("#hafta").innerHTML=s+"</optgroup>";})();
+function secilenTarih(k){if(k===ymd(monday(new Date())))return ymd(new Date());const d=kdate(k);d.setDate(d.getDate()+6);return ymd(d)}
 
 
 $("#ilce").insertAdjacentHTML("beforeend",AYAR.ilceler.map(i=>`<option>${esc(i)}</option>`).join(""));
@@ -167,7 +172,7 @@ if(sI&&AYAR.ilceler.includes(sI))$("#ilce").value=sI; if(sA)$("#ad").value=sA; i
 
 
 function val(el){const v=String(el.value||"").trim();if(v==="")return 0;const n=Number(v);return Number.isInteger(n)&&n>=0?n:NaN}
-function collect(){return{ilce:$("#ilce").value,ad:$("#ad").value.trim(),hafta:ymd(monday(new Date())),tarih:ymd(new Date()),
+function collect(){return{ilce:$("#ilce").value,ad:$("#ad").value.trim(),hafta:$("#hafta").value,tarih:secilenTarih($("#hafta").value),
   uye:val($("#uye")),katilim:val($("#katilim")),d:INPUTS.map(val),not:$("#not").value.trim()}}
 function totals(d){const t=[0,0,0];d.forEach((v,i)=>{if(v>0)t[i%3]+=v});return t}
 function refresh(){
